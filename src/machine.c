@@ -186,7 +186,7 @@ void machine_init(void)
         orig = ENHANCED_TAG;
         if (cfg.machine_set) {
             const char *tag = find_alias(cfg.machine);
-            if (tag != orig) {
+            if (tag == NULL || !STREQ(tag, orig)) {
                 WARN("WARNING: You specified \"-m %s\", but %s"
                      " forced to %s.\n", cfg.machine,
                      cfg.tokenize? "--tokenize" : "--detokenize", orig);
@@ -197,24 +197,22 @@ void machine_init(void)
     } else if ((orig = find_alias(cfg.machine)) == NULL) {
         DIE(2, "Unrecognized machine name \"%s\".\n", cfg.machine);
     }
-    // Can compare == (instead of STREQ), because we have
-    //  the original's pointer.
-    if (orig == TWOEY_TAG) {
+    if (STREQ(orig, TWOEY_TAG)) {
         default_romfname = "apple2e.rom";
         expected_size = 16 * 1024;
         is_iie = true;
     }
-    if (orig == ENHANCED_TAG) {
+    if (STREQ(orig, ENHANCED_TAG)) {
         default_romfname = "apple2e_enh.rom";
         expected_size = 16 * 1024;
         is_iie = true;
         is_enhanced_iie = true;
     }
-    if (orig == ORIGINAL_TAG) {
+    if (STREQ(orig, ORIGINAL_TAG)) {
         default_romfname = "apple2.rom";
         expected_size = 12 * 1024;
     }
-    if (orig == PLUS_TAG) {
+    if (STREQ(orig, PLUS_TAG)) {
         default_romfname = "apple2plus.rom";
         expected_size = 12 * 1024;
     }
