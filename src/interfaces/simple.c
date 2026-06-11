@@ -11,7 +11,11 @@
 #include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
+#ifdef _WIN32
+#include "win_termios.h"
+#else
 #include <termios.h>
+#endif
 #include <unistd.h>
 
 static int saved_char = -1;

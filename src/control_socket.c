@@ -11,13 +11,18 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <inttypes.h>
-#include <poll.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
+
+#ifdef _WIN32
+#include "win_sockcompat.h"
+#else
+#include <poll.h>
 #include <sys/socket.h>
 #include <sys/un.h>
+#endif
 
 // Control socket state
 static int server_fd = -1;

@@ -36,12 +36,16 @@ void handle_alarm(int s)
 
 void signals_init(void)
 {
+#ifndef _WIN32
     signal(SIGQUIT, handle_quit);  // Ctrl-\ for debugger
     signal(SIGWINCH, handle_winch);
     signal(SIGALRM, handle_alarm);
+#endif
 }
 
 void unhandle_sigint(void)
 {
+#ifndef _WIN32
     signal(SIGQUIT, SIG_DFL);
+#endif
 }

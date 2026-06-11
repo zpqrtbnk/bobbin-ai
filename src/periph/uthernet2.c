@@ -16,11 +16,16 @@
 #include <unistd.h>
 
 #include <sys/types.h>
+
+#ifdef _WIN32
+#include "win_sockcompat.h"
+#else
 #include <sys/socket.h>
 #include <netinet/in.h>
 #include <arpa/inet.h>
 #include <netdb.h>
 #include <poll.h>
+#endif
 
 // W5100 Register Addresses (internal memory map)
 #define W5100_MR        0x0000  // Mode Register

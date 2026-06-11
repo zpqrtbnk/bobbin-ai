@@ -8,10 +8,12 @@
 #define BOBBIN_INTERNAL_H
 
 #include "ac-config.h"
+#ifndef _WIN32
 #ifdef _XOPEN_SOURCE
 #undef _XOPEN_SOURCE
 #endif
 #define _XOPEN_SOURCE   700
+#endif
 
 #include <signal.h>
 #include <stdarg.h>
@@ -22,6 +24,10 @@
 #include <string.h>
 
 #include <strings.h>
+
+#ifdef _WIN32
+#include "win_compat.h"
+#endif
 
 #include "apple2.h"
 

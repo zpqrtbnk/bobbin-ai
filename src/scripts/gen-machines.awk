@@ -16,10 +16,13 @@ function print_tags() {
 function print_aliases() {
     for (name in names_num) {
         alias = toupper(name) "_ALIASES"
-        tag = toupper(name) "_TAG"
         ors = ORS
         ORS = ""
-        print "static const StrArray " alias " = {" tag
+        # Repeat the tag's literal string here (rather than referencing
+        # the _TAG variable) so this initializer remains a constant
+        # expression for compilers (e.g. MSVC) that don't treat
+        # static const variables as compile-time constants in C.
+        print "static const StrArray " alias " = {\"" name "\""
         for (i=0; i < names_num[name]; ++i) {
             print ", \"" names[name,i] "\""
         }

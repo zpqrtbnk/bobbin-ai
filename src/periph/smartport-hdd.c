@@ -45,8 +45,8 @@ static const byte id_bytes[] = { 0xA9, 0x20, 0xA9, 0x00,
                                  0xA9, 0x03, 0xA9, 0x00 };
 
 // Entry points
-static const byte smartport_ep  = 0x20;
-static const byte prodos_ep     = smartport_ep - 3;
+#define smartport_ep ((byte)0x20)
+#define prodos_ep    ((byte)(smartport_ep - 3))
 
 
 static byte get_status_byte(struct SPDev *d)

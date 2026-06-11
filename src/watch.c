@@ -35,7 +35,9 @@ void setup_watches(void)
     }
     dlypc_file_iter_destroy(iter);
 
+#ifndef _WIN32
     (void) alarm(1);
+#endif
 }
 
 void add_watch(const char *fname)
@@ -61,17 +63,35 @@ void add_watch(const char *fname)
 
 bool check_watches(void)
 {
+#ifdef _WIN32
+    // Windows has no SIGALRM; poll based on elapsed wall-clock time
+    // instead, once per second.
+    static time_t last_check = 0;
+    time_t now = time(NULL);
+    if (last_check == 0) last_check = now;
+    if (now - last_check < 1) return false;
+    last_check = now;
+#else
     if (!sigalrm_received) return false;
+#endif
 
     WRec *rec;
     const char *changed = NULL;
-    struct timespec mtime;
 #if defined(__APPLE__) || defined(__NetBSD__)
 // Darwin and NetBSD don't follow the standard naming from POSIX.1-2008
 #  define st_mtim st_mtimespec
 #endif
+#ifdef _WIN32
+    time_t mtime;
+#else
+    struct timespec mtime;
+#endif
     for (rec = wlist; rec != NULL; rec = rec->next) {
+#ifdef _WIN32
+        mtime = rec->sbuf.st_mtime;
+#else
         mtime = rec->sbuf.st_mtim;
+#endif
         errno = 0;
         int result = stat(rec->path, &rec->sbuf);
         if (result < 0) {
@@ -84,8 +104,12 @@ bool check_watches(void)
                     rec->path, strerror(err));
             }
         }
+#ifdef _WIN32
+        if (mtime != rec->sbuf.st_mtime) {
+#else
         if (mtime.tv_sec != rec->sbuf.st_mtim.tv_sec
             || mtime.tv_nsec != rec->sbuf.st_mtim.tv_nsec) {
+#endif
             // Note the changed file, keep looking for more (so as not
             // to retrigger belatedly on another file, after reboot).
             changed = rec->path;
@@ -96,8 +120,10 @@ bool check_watches(void)
         WARN("Rewrite event for watched file \"%s\". Restarting...\n", changed);
         event_fire(EV_REBOOT);
     }
+#ifndef _WIN32
     sigalrm_received = 0;
     (void) alarm(1);
+#endif
     if (changed) {
         return true;
     } else {

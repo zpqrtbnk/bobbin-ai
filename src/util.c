@@ -189,17 +189,23 @@ void util_print_state(FILE *f, word pc, Registers *reg)
 
 void util_reopen_stdin_tty(int flags)
 {
+#ifdef _WIN32
+    static const char *tty_path = "CONIN$";
+#else
+    static const char *tty_path = "/dev/tty";
+#endif
+
     // close input, we want to make sure tty is fd 0
     errno = 0;
     close(0);
     int err = errno;
     errno = 0;
-    int fd = open("/dev/tty", flags);
+    int fd = open(tty_path, flags);
     if (fd < 0) {
-        DIE(1,"Couldn't open /dev/tty: %s\n",
-            strerror(errno));
+        DIE(1,"Couldn't open %s: %s\n",
+            tty_path, strerror(errno));
     } else if (fd != 0) {
-        DIE(1, "Couldn't reopen /dev/tty to fd 0: %s\n",
-            strerror(err? err : errno));
+        DIE(1, "Couldn't reopen %s to fd 0: %s\n",
+            tty_path, strerror(err? err : errno));
     }
 }
