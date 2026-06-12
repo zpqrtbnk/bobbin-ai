@@ -22,6 +22,7 @@ cscope.out
 src/ac-config.h
 src/ac-config.h.in~
 src/bobbin
+src/bobbin.exe
 src/sha256-verify
 src/6502*.bin
 test/tests6502/*.bin

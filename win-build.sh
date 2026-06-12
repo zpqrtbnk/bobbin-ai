@@ -21,9 +21,9 @@ echo "==> Generating BUILT_SOURCES (option-names.h, machine-names.h, help-text.h
 ( cd src && awk -f scripts/gen-machines.awk < ../README.md > machine-names.h )
 ( cd src && awk -f scripts/gen-help.awk -v DOCDIR=. < ../README.md > help-text.h )
 
-mkdir -p winobj winobj/pdcurses
+mkdir -p win/obj win/obj/pdcurses
 
-INC="/Isrc /Iwin32\\strings_h /Iwin32\\unistd_h /Iwin32\\mman_h /Iwin32\\compat_h /Iwin32\\pdcurses"
+INC="/Isrc /Iwin\\strings_h /Iwin\\unistd_h /Iwin\\mman_h /Iwin\\compat_h /Iwin\\pdcurses"
 
 SRCS="src\\bobbin.c src\\config.c src\\cpu.c src\\mem.c src\\trace.c src\\util.c \
 src\\signal.c src\\debug.c src\\disasm.c src\\machine.c src\\event.c src\\hook.c \
@@ -32,43 +32,43 @@ src\\delay-pc.c src\\hgr-export.c src\\main.c src\\control_socket.c \
 src\\interfaces\\iface.c src\\interfaces\\simple.c src\\interfaces\\tty.c \
 src\\periph\\disk2.c src\\periph\\smartport-hdd.c src\\periph\\uthernet2.c src\\periph\\mouse.c \
 src\\format\\nib.c src\\format\\dsk.c src\\format\\empty.c \
-win32\\mman_h\\mman.c win32\\compat_h\\win_compat.c win32\\compat_h\\win_termios.c win32\\compat_h\\win_sockcompat.c"
+win\\mman_h\\mman.c win\\compat_h\\win_compat.c win\\compat_h\\win_termios.c win\\compat_h\\win_sockcompat.c"
 
-# PDCursesMod (Win32 console driver), vendored under win32/pdcurses.
+# PDCursesMod (Win32 console driver), vendored under win/pdcurses.
 # Built into a separate object directory: some PDCurses source files
 # (debug.c, util.c, mouse.c) share basenames with bobbin sources, which
-# would otherwise collide in winobj\*.obj.
-PDCURSES_SRCS="win32\\pdcurses\\pdcurses\\addch.c win32\\pdcurses\\pdcurses\\addchstr.c \
-win32\\pdcurses\\pdcurses\\addstr.c win32\\pdcurses\\pdcurses\\attr.c win32\\pdcurses\\pdcurses\\beep.c \
-win32\\pdcurses\\pdcurses\\bkgd.c win32\\pdcurses\\pdcurses\\border.c win32\\pdcurses\\pdcurses\\clear.c \
-win32\\pdcurses\\pdcurses\\color.c win32\\pdcurses\\pdcurses\\debug.c win32\\pdcurses\\pdcurses\\delch.c \
-win32\\pdcurses\\pdcurses\\deleteln.c win32\\pdcurses\\pdcurses\\getch.c win32\\pdcurses\\pdcurses\\getstr.c \
-win32\\pdcurses\\pdcurses\\getyx.c win32\\pdcurses\\pdcurses\\inch.c win32\\pdcurses\\pdcurses\\inchstr.c \
-win32\\pdcurses\\pdcurses\\initscr.c win32\\pdcurses\\pdcurses\\inopts.c win32\\pdcurses\\pdcurses\\insch.c \
-win32\\pdcurses\\pdcurses\\insstr.c win32\\pdcurses\\pdcurses\\instr.c win32\\pdcurses\\pdcurses\\kernel.c \
-win32\\pdcurses\\pdcurses\\keyname.c win32\\pdcurses\\pdcurses\\mouse.c win32\\pdcurses\\pdcurses\\move.c \
-win32\\pdcurses\\pdcurses\\outopts.c win32\\pdcurses\\pdcurses\\overlay.c win32\\pdcurses\\pdcurses\\pad.c \
-win32\\pdcurses\\pdcurses\\panel.c win32\\pdcurses\\pdcurses\\printw.c win32\\pdcurses\\pdcurses\\refresh.c \
-win32\\pdcurses\\pdcurses\\scanw.c win32\\pdcurses\\pdcurses\\scr_dump.c win32\\pdcurses\\pdcurses\\scroll.c \
-win32\\pdcurses\\pdcurses\\slk.c win32\\pdcurses\\pdcurses\\termattr.c win32\\pdcurses\\pdcurses\\terminfo.c \
-win32\\pdcurses\\pdcurses\\touch.c win32\\pdcurses\\pdcurses\\util.c win32\\pdcurses\\pdcurses\\window.c \
-win32\\pdcurses\\wincon\\pdcclip.c win32\\pdcurses\\wincon\\pdcdisp.c win32\\pdcurses\\wincon\\pdcgetsc.c \
-win32\\pdcurses\\wincon\\pdckbd.c win32\\pdcurses\\wincon\\pdcscrn.c win32\\pdcurses\\wincon\\pdcsetsc.c \
-win32\\pdcurses\\wincon\\pdcutil.c"
+# would otherwise collide in win\obj\*.obj.
+PDCURSES_SRCS="win\\pdcurses\\pdcurses\\addch.c win\\pdcurses\\pdcurses\\addchstr.c \
+win\\pdcurses\\pdcurses\\addstr.c win\\pdcurses\\pdcurses\\attr.c win\\pdcurses\\pdcurses\\beep.c \
+win\\pdcurses\\pdcurses\\bkgd.c win\\pdcurses\\pdcurses\\border.c win\\pdcurses\\pdcurses\\clear.c \
+win\\pdcurses\\pdcurses\\color.c win\\pdcurses\\pdcurses\\debug.c win\\pdcurses\\pdcurses\\delch.c \
+win\\pdcurses\\pdcurses\\deleteln.c win\\pdcurses\\pdcurses\\getch.c win\\pdcurses\\pdcurses\\getstr.c \
+win\\pdcurses\\pdcurses\\getyx.c win\\pdcurses\\pdcurses\\inch.c win\\pdcurses\\pdcurses\\inchstr.c \
+win\\pdcurses\\pdcurses\\initscr.c win\\pdcurses\\pdcurses\\inopts.c win\\pdcurses\\pdcurses\\insch.c \
+win\\pdcurses\\pdcurses\\insstr.c win\\pdcurses\\pdcurses\\instr.c win\\pdcurses\\pdcurses\\kernel.c \
+win\\pdcurses\\pdcurses\\keyname.c win\\pdcurses\\pdcurses\\mouse.c win\\pdcurses\\pdcurses\\move.c \
+win\\pdcurses\\pdcurses\\outopts.c win\\pdcurses\\pdcurses\\overlay.c win\\pdcurses\\pdcurses\\pad.c \
+win\\pdcurses\\pdcurses\\panel.c win\\pdcurses\\pdcurses\\printw.c win\\pdcurses\\pdcurses\\refresh.c \
+win\\pdcurses\\pdcurses\\scanw.c win\\pdcurses\\pdcurses\\scr_dump.c win\\pdcurses\\pdcurses\\scroll.c \
+win\\pdcurses\\pdcurses\\slk.c win\\pdcurses\\pdcurses\\termattr.c win\\pdcurses\\pdcurses\\terminfo.c \
+win\\pdcurses\\pdcurses\\touch.c win\\pdcurses\\pdcurses\\util.c win\\pdcurses\\pdcurses\\window.c \
+win\\pdcurses\\wincon\\pdcclip.c win\\pdcurses\\wincon\\pdcdisp.c win\\pdcurses\\wincon\\pdcgetsc.c \
+win\\pdcurses\\wincon\\pdckbd.c win\\pdcurses\\wincon\\pdcscrn.c win\\pdcurses\\wincon\\pdcsetsc.c \
+win\\pdcurses\\wincon\\pdcutil.c"
 
-BUILD_BAT="winobj/_build.bat"
+BUILD_BAT="win/obj/_build.bat"
 cat > "$BUILD_BAT" <<EOF
 @echo off
 call "$VCVARS" >nul
 if errorlevel 1 exit /b 1
 
-cl /nologo /c /Iwin32\\pdcurses /D_CRT_SECURE_NO_WARNINGS /Fowinobj\\pdcurses\\ $PDCURSES_SRCS
+cl /nologo /c /Iwin\\pdcurses /D_CRT_SECURE_NO_WARNINGS /Fowin\\obj\\pdcurses\\ $PDCURSES_SRCS
 if errorlevel 1 exit /b 1
 
-cl /nologo /c $INC /DROMSRCHDIR=\"roms\" /Fowinobj\\ $SRCS
+cl /nologo /c $INC /DROMSRCHDIR=\"roms\" /Fowin\\obj\\ $SRCS
 if errorlevel 1 exit /b 1
 
-cl /nologo /Fesrc\\bobbin.exe winobj\\*.obj winobj\\pdcurses\\*.obj ws2_32.lib user32.lib advapi32.lib winmm.lib
+cl /nologo /Fesrc\\bobbin.exe win\\obj\\*.obj win\\obj\\pdcurses\\*.obj ws2_32.lib user32.lib advapi32.lib winmm.lib
 if errorlevel 1 exit /b 1
 EOF
 
@@ -83,7 +83,7 @@ sed -i 's/$/\r/' "$BUILD_BAT"
 # any newlines before invoking cmd.
 export PATH="$(printf '%s' "$PATH" | tr -d '\n')"
 
-echo "==> Compiling and linking (winobj\\_build.bat)"
-MSYS_NO_PATHCONV=1 cmd /c "winobj\\_build.bat"
+echo "==> Compiling and linking (win\\obj\\_build.bat)"
+MSYS_NO_PATHCONV=1 cmd /c "win\\obj\\_build.bat"
 
 echo "==> Done: src/bobbin.exe"
