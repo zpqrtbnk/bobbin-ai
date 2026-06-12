@@ -13,7 +13,9 @@
 #include <stdlib.h>
 
 #include <unistd.h>
+#ifndef _WIN32
 #include <sys/ioctl.h>
+#endif
 
 #include <curses.h>
 
@@ -83,12 +85,14 @@ static byte get_line_for_addr(word loc)
     return y;
 }
 
+#ifndef _WIN32
 static sig_atomic_t stop_received = false;
 static void signal_handler(int s)
 {
     stop_received = true;
     signal(SIGTSTP, SIG_DFL);
 }
+#endif
 
 static void draw_border(void)
 {
@@ -248,6 +252,11 @@ static byte read_char(void) {
         typed_char = 0x8B; // Apple's up-arrow (Ctrl-K)
     } else if (c == KEY_DOWN) {
         typed_char = 0x8A; // Apple's down-arrow (newline, Ctrl-J)
+    } else if (c == KEY_RESIZE) {
+        // The console window was resized. PDCurses (and ncurses, if
+        // SIGWINCH-driven resize_term() is in effect) already updated
+        // LINES/COLS by this point; just trigger a full redraw.
+        refresh_all = true;
 #if 0
     } else if (c == 0x1A) {// We're in raw mode; this is Ctrl-Z
         raise(SIGTSTP);
@@ -268,11 +277,13 @@ static void if_tty_start(void)
         util_reopen_stdin_tty(O_RDONLY);
     }
 
+#ifndef _WIN32
     // Do our own SIGTSTP (Control-Z suspend) handling.
     // Ncurses has it builtin, but always restores its windows
     // when it comes back, even if endwin() was in effect (e.g., debugger).
     // Also appears to use non-signal-safe functions and objects.
     signal(SIGTSTP, signal_handler);
+#endif
 
     // Init curses
     //use_tioctl(true);
@@ -428,8 +439,13 @@ static void if_tty_poke(Event *e)
 
 static void if_tty_unhook(void)
 {
-    (void) endwin();
+    // EV_UNHOOK can fire (e.g. via DIE()) before if_tty_start() has had a
+    // chance to call initscr(), in which case curses isn't initialized yet
+    // and endwin() would crash (PDCurses dereferences a NULL SP).
+    if (stdscr) (void) endwin();
+#ifndef _WIN32
     signal(SIGTSTP, SIG_DFL); // Let the OS handle ^Z suspends.
+#endif
     unhooked = true;
 }
 
@@ -445,7 +461,9 @@ static void redraw(bool force, int overlay_offset)
 static void if_tty_rehook(void)
 {
     unhooked = false;
+#ifndef _WIN32
     signal(SIGTSTP, signal_handler); // Restore ncurses-safe ^Z suspends.
+#endif
     redraw(false, 0);
 }
 
@@ -495,6 +513,7 @@ static void breakout(void)
 #endif
 }
 
+#ifndef _WIN32
 static void handle_winch(void)
 {
     struct winsize ws;
@@ -505,6 +524,7 @@ static void handle_winch(void)
     }
     resizeterm(ws.ws_row, ws.ws_col);
 }
+#endif
 
 static void if_tty_frame(void)
 {
@@ -515,11 +535,13 @@ static void if_tty_frame(void)
         repaint_flash(flash);
         refresh_overlay = true;
     }
+#ifndef _WIN32
     if (sigwinch_received) {
         sigwinch_received = false;
         handle_winch();
         refresh_all = true;
     }
+#endif
 
     if (refresh_all) {
         refresh_all = false;
@@ -566,6 +588,7 @@ static bool if_tty_squawk(int level, bool cont, const char *fmt, va_list args)
 
 static void if_tty_event(Event *e)
 {
+#ifndef _WIN32
     // Process terminal "suspend" eventm, if we got one
     if (stop_received && !unhooked) {
         // We need to exit ncurses/terminal "application mode" first
@@ -576,6 +599,7 @@ static void if_tty_event(Event *e)
         stop_received = false;
         signal(SIGTSTP, signal_handler);
     }
+#endif
 
     switch (e->type) {
         case EV_START:
