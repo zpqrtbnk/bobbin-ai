@@ -105,7 +105,7 @@ Write-Host "==> Compiling PDCurses"
 if ($LASTEXITCODE -ne 0) { exit 1 }
 
 Write-Host "==> Compiling bobbin"
-& cl /nologo /c @INC '/DROMSRCHDIR=\"roms\"' /Fowin\obj\ @SRCS
+& cl /nologo /c @INC '/DROMSRCHDIR="roms"' /Fowin\obj\ @SRCS
 if ($LASTEXITCODE -ne 0) { exit 1 }
 
 Write-Host "==> Linking src\bobbin.exe"
