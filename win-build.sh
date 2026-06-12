@@ -68,7 +68,7 @@ if errorlevel 1 exit /b 1
 cl /nologo /c $INC /DROMSRCHDIR=\"roms\" /Fowinobj\\ $SRCS
 if errorlevel 1 exit /b 1
 
-cl /nologo /Fewinobj\\bobbin.exe winobj\\*.obj winobj\\pdcurses\\*.obj ws2_32.lib user32.lib advapi32.lib winmm.lib
+cl /nologo /Fesrc\\bobbin.exe winobj\\*.obj winobj\\pdcurses\\*.obj ws2_32.lib user32.lib advapi32.lib winmm.lib
 if errorlevel 1 exit /b 1
 EOF
 
@@ -86,4 +86,4 @@ export PATH="$(printf '%s' "$PATH" | tr -d '\n')"
 echo "==> Compiling and linking (winobj\\_build.bat)"
 MSYS_NO_PATHCONV=1 cmd /c "winobj\\_build.bat"
 
-echo "==> Done: winobj/bobbin.exe"
+echo "==> Done: src/bobbin.exe"
