@@ -18,6 +18,7 @@ Makefile.in
 py-compile
 trace.log
 cscope.out
+win/obj
 *.o
 src/ac-config.h
 src/ac-config.h.in~
