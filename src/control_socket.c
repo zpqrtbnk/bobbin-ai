@@ -103,6 +103,50 @@ int control_socket_init(const char *path) {
     num_clients = 0;
     current_client_idx = -1;
 
+#ifdef _WIN32
+    // AF_UNIX sockets can't be reached from Python on Windows (CPython
+    // never defines socket.AF_UNIX there, even though Win32 itself supports
+    // afunix.h), so use a TCP loopback socket instead. `path` is the port
+    // number as a decimal string.
+    int port = atoi(path);
+    if (port <= 0 || port > 65535) port = 9978;
+
+    server_fd = socket(AF_INET, SOCK_STREAM, 0);
+    if (server_fd < 0) {
+        WARN("control_socket: socket() failed: %s\n", strerror(errno));
+        return -1;
+    }
+
+    int reuse = 1;
+    setsockopt((SOCKET)server_fd, SOL_SOCKET, SO_REUSEADDR, (const char *)&reuse, sizeof(reuse));
+
+    // Set non-blocking
+    int flags = fcntl(server_fd, F_GETFL, 0);
+    fcntl(server_fd, F_SETFL, flags | O_NONBLOCK);
+
+    struct sockaddr_in addr;
+    memset(&addr, 0, sizeof(addr));
+    addr.sin_family = AF_INET;
+    addr.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+    addr.sin_port = htons((unsigned short)port);
+
+    if (bind(server_fd, (struct sockaddr *)&addr, sizeof(addr)) < 0) {
+        WARN("control_socket: bind() failed: %s\n", strerror(errno));
+        close(server_fd);
+        server_fd = -1;
+        return -1;
+    }
+
+    if (listen(server_fd, MAX_CLIENTS) < 0) {
+        WARN("control_socket: listen() failed: %s\n", strerror(errno));
+        close(server_fd);
+        server_fd = -1;
+        return -1;
+    }
+
+    INFO("Control socket listening on 127.0.0.1:%d\n", port);
+    return 0;
+#else
     socket_path = strdup(path);
     if (!socket_path) {
         WARN("control_socket: strdup failed\n");
@@ -146,6 +190,7 @@ int control_socket_init(const char *path) {
 
     INFO("Control socket listening on %s\n", path);
     return 0;
+#endif
 }
 
 // Cleanup control socket

@@ -19,7 +19,11 @@ volatile sig_atomic_t sigalrm_received = 0;
 void handle_quit(int s)
 {
     ++sigint_received;  // Reuse the same counter for debugger triggering
+#ifdef _WIN32
+    signal(SIGBREAK, handle_quit);
+#else
     signal(SIGQUIT, handle_quit);
+#endif
 }
 
 void handle_winch(int s)
@@ -36,7 +40,9 @@ void handle_alarm(int s)
 
 void signals_init(void)
 {
-#ifndef _WIN32
+#ifdef _WIN32
+    signal(SIGBREAK, handle_quit);  // Ctrl-Break for debugger
+#else
     signal(SIGQUIT, handle_quit);  // Ctrl-\ for debugger
     signal(SIGWINCH, handle_winch);
     signal(SIGALRM, handle_alarm);
@@ -45,7 +51,9 @@ void signals_init(void)
 
 void unhandle_sigint(void)
 {
-#ifndef _WIN32
+#ifdef _WIN32
+    signal(SIGBREAK, SIG_DFL);
+#else
     signal(SIGQUIT, SIG_DFL);
 #endif
 }

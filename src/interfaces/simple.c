@@ -189,9 +189,14 @@ static void set_interactive(void)
     //  terminal input after redirected input (from a pipe or file)
     //  is exhausted (and --remain-after-pipe is set)
 
-    // If running with control socket only (headless mode), skip TTY setup
+    // If running with control socket only (headless mode), skip TTY setup,
+    // but still make stdin non-blocking so the main loop (and thus
+    // control_socket_poll()) never blocks on a stdin read once any
+    // buffered/injected input has been consumed.
     if (cfg.control_socket && !isatty(0)) {
         interactive = false;
+        int flags = fcntl(0, F_GETFL);
+        (void) fcntl(0, F_SETFL, flags | O_NONBLOCK);
         INFO("Running in headless mode (control socket only)\n");
         return;
     }
@@ -224,7 +229,11 @@ static void set_interactive(void)
     if (WARN_OK && !cfg.runbasicfile) {
         fprintf(stderr, "\n[Bobbin \"simple\" interactive mode.\n"
                 " Ctrl-D at input to exit.\n"
+#ifdef _WIN32
+                " Ctrl-Break to enter debugger.]\n");
+#else
                 " Ctrl-\\ to enter debugger.]\n");
+#endif
     }
 }
 
@@ -344,7 +353,10 @@ recheck:
         } else if (nbytes <= 0) {
             // If < 0, it was just EAGAIN or EWOULDBLOCK,
             // not a "real" error
-            if (interactive) {
+            if (!interactive && nbytes < 0) {
+                // Headless mode, non-blocking stdin: no input ready
+                // yet, but not EOF either - nothing to do this cycle.
+            } else if (interactive) {
                 if (nbytes == 0 && is_canon()) {
                     // 0 chars read in canonical mode.
                     // According to SUSv4, in non-canonical mode, a
