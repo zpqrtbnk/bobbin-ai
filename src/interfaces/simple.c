@@ -9,6 +9,7 @@
 #include <errno.h>
 #include <fcntl.h> // open()
 #include <stdbool.h>
+#include <string.h>
 #include <stdio.h>
 #include <stdlib.h>
 #ifdef _WIN32
@@ -31,6 +32,7 @@ static bool eof_found;
 static bool token_err_found;
 static bool suppress_input;
 static bool paused_for_run;
+static bool new_char_ready;
 static enum {
     LIST_AWAITING_NXTCHR = 0,
     LIST_FEEDING_CMD,
@@ -67,6 +69,11 @@ static unsigned char inject_queue[1024];
 static size_t inject_head = 0;  // Read position
 static size_t inject_tail = 0;  // Write position
 static bool last_read_from_inject = false;  // Track if last read was from inject queue
+
+void simple_pause_for_run(bool pause)
+{
+    paused_for_run = pause;
+}
 
 // Inject keystrokes into the queue for AI agents
 void simple_inject_keys(const char *keys, size_t len)
@@ -334,6 +341,10 @@ recheck:
         byte a = is_arrow_key();
         if (a != 0) {
             c = a;
+        } else if (*lbuf_start == 0x1C) {
+            ++lbuf_start;
+            dbg_on();
+            c = last_char_read;
         } else {
             c = util_fromascii(*lbuf_start);
 
@@ -437,13 +448,19 @@ next_comment:
                 // Ctrl-D read from terminal. Treat as EOF.
                 eof_found = true;
                 c = 0x8D; // fake "ready-to-read" chr: ensure consumption
+            } else {
+                goto recheck;
             }
             c = util_fromascii(*lbuf_start);
         }
     }
 
 done_reading:
-    if (c >= 0) last_char_read = c & 0x7f;
+    if (c >= 0)
+    {
+        last_char_read = c & 0x7f;
+        new_char_ready = (c & 0x80) != 0;
+    }
 
     return c;
 }
@@ -508,7 +525,7 @@ void consume_char(void)
 
     if (sigint_received) {
         sigint_received = 0;
-    } else if (lbuf_start < lbuf_end) {
+    } else if (lbuf_start < lbuf_end && new_char_ready) {
         if (output_suppressed == SUPPRESS_LINE
             && (*lbuf_start == '\n' || *lbuf_start == '\r')) {
             output_suppressed = SUPPRESS_CR;
@@ -530,6 +547,8 @@ void consume_char(void)
     else {
         // nothing - no keypress was ready
     }
+
+    new_char_ready = false;
     if ((last_char_read & 0x7F) == '\r') {
         ++line_number;
         // Hm, this might falsely increase the line number if keyboard
@@ -550,6 +569,22 @@ static void handle_run_basic(void)
         runbasic_state = RB_MAYBE_COMMENT;
         INFO("Reading BASIC program from \"%s\"...\n", cfg.runbasicfile);
     }
+}
+
+char *simple_getline(char *dest, size_t destsz)
+{
+    if (lbuf_start >= lbuf_end) {
+        return NULL;
+    }
+
+    size_t i = 0;
+    while (lbuf_start < lbuf_end && i < destsz - 1) {
+        char c = *lbuf_start++;
+        dest[i++] = c;
+        if (c == '\n') break;
+    }
+    dest[i] = '\0';
+    return dest;
 }
 
 static void iface_simple_init(void)
@@ -698,7 +733,7 @@ static void prompt(void)
 static bool check_is_woz_rom(void)
 {
     static enum mon_rom_check_status status = MON_ROM_NOT_CHECKED;
-    
+
     if (status == MON_ROM_NOT_CHECKED) {
         status = mem_match(INT_SETPROMPT, 5, 0x85, 0x33, 0x4C, 0xED, 0xFD) ?
                  MON_ROM_IS_WOZ : MON_ROM_NOT_WOZ;
@@ -847,9 +882,9 @@ static void iface_simple_poke(Event *e)
 
 static void iface_simple_unhook(void)
 {
-    if (!interactive && (cfg.remain_after_pipe || cfg.remain_tty)) {
-        set_interactive();
-    }
+    // if (!interactive && (cfg.remain_after_pipe || cfg.remain_tty)) {
+    //     set_interactive();
+    // }
     if (interactive) {
         set_canon();
 

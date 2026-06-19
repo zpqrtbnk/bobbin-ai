@@ -625,6 +625,8 @@ extern bool dgr_command_do(const char *line, printer pr);
 
 // AI Agent keyboard injection (simple interface only)
 extern void simple_inject_keys(const char *keys, size_t len);
+extern char *simple_getline(char *dest, size_t destsz);
+extern void simple_pause_for_run(bool pause);
 
 /********** CONTROL SOCKET **********/
 

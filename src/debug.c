@@ -278,7 +278,8 @@ void debugger(void)
         fputs("\nBOBBIN> ", stdout);
         fflush(stdout);
         errno = 0;
-        char *s = fgets(linebuf, sizeof linebuf, stdin);
+        char *s = simple_getline(linebuf, sizeof linebuf);
+        if (s == NULL) s = fgets(linebuf, sizeof linebuf, stdin);
         int err = errno;
         if (s == NULL) {
             fputc('\n', stdout);
