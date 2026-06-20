@@ -233,7 +233,12 @@ static bool handle_monitor_like_cmd(bool *loop)
     } else if (*str == '\0') {
         mlcmd_read(first, second);
     } else if (*str == ':') {
+        const char *vals = str + 1;
+        while (*vals == ' ') ++vals;
+        printf("DEBUG: POKE %04lX %s\n", first, vals);
         mlcmd_write(first, str+1);
+        fputs("Continuing...\n", stdout);
+        debugging_flag = *loop = false;
     } else {
         // Garbage at end of line: unrecognized command overall.
         return false;
