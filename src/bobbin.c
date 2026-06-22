@@ -111,7 +111,14 @@ static void handle_io_opts(void)
     if (cfg.outputfile && !STREQ(cfg.outputfile, "-")) {
         close(STDOUT_FILENO);
         errno = 0;
+#ifdef _WIN32
+        // Windows' CRT pmode only understands _S_IREAD/_S_IWRITE; passing
+        // POSIX permission bits (e.g. 0666) trips its parameter validation
+        // and fails fast (crashes) instead of returning an error.
+        int fd = creat(cfg.outputfile, _S_IREAD | _S_IWRITE);
+#else
         int fd = creat(cfg.outputfile, 0666);
+#endif
         if (fd < 0) {
             DIE(1, "-o: Couldn't open \"%s\": %s\n", cfg.outputfile,
                 strerror(errno));
