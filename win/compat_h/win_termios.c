@@ -7,6 +7,7 @@
 #include <windows.h>
 
 #include <errno.h>
+#include <fcntl.h>
 #include <io.h>
 #include <stdarg.h>
 #include <string.h>
@@ -85,6 +86,17 @@ int bobbin_fcntl(int fd, int cmd, ...)
         int arg = va_arg(ap, int);
         va_end(ap);
         nonblock_flags[fd] = arg & O_NONBLOCK;
+
+        // The CRT's _read() defaults to text mode, which special-cases a
+        // trailing '\r': it looks ahead for a paired '\n' to collapse into
+        // a single '\n', issuing a second, BLOCKING read to do so. If the
+        // pipe has nothing past that '\r' yet (e.g. a lone RETURN
+        // keypress), that lookahead read blocks forever, freezing this
+        // single-threaded emulator's main loop (and the control socket
+        // polled from it). Binary mode disables that translation/lookahead
+        // entirely, making _read() a thin, truly non-blocking-safe wrapper
+        // over ReadFile as bobbin_read() below already assumes it is.
+        _setmode(fd, _O_BINARY);
         return 0;
     }
     return 0;

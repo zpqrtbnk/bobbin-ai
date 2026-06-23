@@ -12,6 +12,14 @@
  *    a console fd it polls pending input records (translating arrow
  *    keys to the ESC '[' 'C'/'D' sequences the emulator expects); for
  *    a pipe it uses PeekNamedPipe; for a regular file it just reads.
+ *  - fcntl(fd, F_SETFL, ...) also forces the fd into binary mode
+ *    (_setmode(fd, _O_BINARY)). The CRT's default text mode makes
+ *    _read() look ahead past a trailing '\r' for a paired '\n' via a
+ *    second, BLOCKING read -- which hangs forever if the pipe has
+ *    nothing queued past that '\r' yet (e.g. a lone RETURN keypress
+ *    injected over stdin). Binary mode disables that translation, so
+ *    _read() behaves as bobbin_read() below assumes: a thin, always
+ *    non-blocking-safe wrapper over ReadFile.
  */
 #ifndef BOBBIN_WIN32_TERMIOS_H
 #define BOBBIN_WIN32_TERMIOS_H
