@@ -69,6 +69,27 @@ static void send_response(const char *resp);
 static void send_error(const char *msg);
 static void send_ok(void);
 
+#ifdef _WIN32
+// Windows paths use '\' as a separator, which is not a valid bare JSON escape
+// (e.g. "\d" in "D:\data"). Escape backslashes/quotes before embedding a path
+// in a hand-built JSON response string.
+static void json_escape_path(const char *in, char *out, size_t out_size) {
+    size_t j = 0;
+    for (size_t i = 0; in[i] != '\0' && j + 2 < out_size; i++) {
+        char c = in[i];
+        if (c == '\\' || c == '"') {
+            out[j++] = '\\';
+        }
+        out[j++] = c;
+    }
+    out[j] = '\0';
+}
+#else
+static void json_escape_path(const char *in, char *out, size_t out_size) {
+    snprintf(out, out_size, "%s", in);
+}
+#endif
+
 // Screen decoding (from simple.c's vidout logic)
 static int screen_char_to_ascii(byte c) {
     // Apple II screen codes to ASCII
@@ -1076,8 +1097,10 @@ static void handle_command(const char *cmd, size_t len) {
         int result = hgr_export_ppm(base, path, color);
 
         if (result == 0) {
+            char path_json[1024];
+            json_escape_path(path, path_json, sizeof(path_json));
             snprintf(resp_buffer, sizeof(resp_buffer),
-                     "{\"ok\":true,\"path\":\"%s\",\"width\":280,\"height\":192}", path);
+                     "{\"ok\":true,\"path\":\"%s\",\"width\":280,\"height\":192}", path_json);
             send_response(resp_buffer);
         } else {
             send_error("failed to write file");
@@ -1101,8 +1124,10 @@ static void handle_command(const char *cmd, size_t len) {
         int result = gr_export_ppm(base, path);
 
         if (result == 0) {
+            char path_json[1024];
+            json_escape_path(path, path_json, sizeof(path_json));
             snprintf(resp_buffer, sizeof(resp_buffer),
-                     "{\"ok\":true,\"path\":\"%s\",\"width\":40,\"height\":48}", path);
+                     "{\"ok\":true,\"path\":\"%s\",\"width\":40,\"height\":48}", path_json);
             send_response(resp_buffer);
         } else {
             send_error("failed to write file");
@@ -1126,8 +1151,10 @@ static void handle_command(const char *cmd, size_t len) {
         int result = dhgr_export_ppm(base, path);
 
         if (result == 0) {
+            char path_json[1024];
+            json_escape_path(path, path_json, sizeof(path_json));
             snprintf(resp_buffer, sizeof(resp_buffer),
-                     "{\"ok\":true,\"path\":\"%s\",\"width\":560,\"height\":192}", path);
+                     "{\"ok\":true,\"path\":\"%s\",\"width\":560,\"height\":192}", path_json);
             send_response(resp_buffer);
         } else {
             send_error("failed to write file");
@@ -1151,8 +1178,10 @@ static void handle_command(const char *cmd, size_t len) {
         int result = dgr_export_ppm(base, path);
 
         if (result == 0) {
+            char path_json[1024];
+            json_escape_path(path, path_json, sizeof(path_json));
             snprintf(resp_buffer, sizeof(resp_buffer),
-                     "{\"ok\":true,\"path\":\"%s\",\"width\":80,\"height\":48}", path);
+                     "{\"ok\":true,\"path\":\"%s\",\"width\":80,\"height\":48}", path_json);
             send_response(resp_buffer);
         } else {
             send_error("failed to write file");
@@ -1191,7 +1220,9 @@ static void handle_command(const char *cmd, size_t len) {
 
         fclose(f);
 
-        snprintf(resp_buffer, sizeof(resp_buffer), "{\"ok\":true,\"path\":\"%s\"}", path);
+        char path_json[1024];
+        json_escape_path(path, path_json, sizeof(path_json));
+        snprintf(resp_buffer, sizeof(resp_buffer), "{\"ok\":true,\"path\":\"%s\"}", path_json);
         send_response(resp_buffer);
     }
 
@@ -1267,7 +1298,9 @@ static void handle_command(const char *cmd, size_t len) {
         // Trigger display refresh
         event_fire(EV_DISPLAY_TOUCH);
 
-        snprintf(resp_buffer, sizeof(resp_buffer), "{\"ok\":true,\"path\":\"%s\",\"version\":%d}", path, version);
+        char path_json[1024];
+        json_escape_path(path, path_json, sizeof(path_json));
+        snprintf(resp_buffer, sizeof(resp_buffer), "{\"ok\":true,\"path\":\"%s\",\"version\":%d}", path_json, version);
         send_response(resp_buffer);
     }
 
