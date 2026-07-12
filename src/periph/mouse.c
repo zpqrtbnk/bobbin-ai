@@ -100,7 +100,7 @@ static void load_mouse_rom(void)
     const char *rom_paths[] = {
         "roms/cards/mouse.rom",
         "../roms/cards/mouse.rom",
-        ROMSRCHDIR "/cards/mouse.rom",
+        "roms" "/cards/mouse.rom",
         // Absolute path for MCP server running from different directory
         "/Users/redwolf/projects/apple2-unified/bobbin/src/roms/cards/mouse.rom",
         "/Users/redwolf/projects/apple2-unified/Apple Mouse Interface Card ROM - 342-0270-C.bin",
