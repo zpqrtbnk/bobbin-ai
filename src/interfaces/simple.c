@@ -26,6 +26,7 @@ static byte last_char_consumed;
 static bool eof_found;
 static bool token_err_found;
 static bool suppress_input;
+static bool paused_for_run;
 static enum {
     LIST_AWAITING_NXTCHR = 0,
     LIST_FEEDING_CMD,
@@ -302,7 +303,10 @@ recheck:
     }
     last_read_from_inject = false;
 
-    if (exit_on_spindown) {
+    if (paused_for_run) {
+        // no input, waiting for run timer to expire
+    }
+    else if (exit_on_spindown) {
         // no input
     } else if (sigint_received) {
         // SIGQUIT (Ctrl-\) received - enter debugger immediately

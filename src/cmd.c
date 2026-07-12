@@ -70,12 +70,33 @@ save-dgr2-ppm-native FILE\n\
 keys TEXT\n\
     Inject TEXT as keyboard input (for AI agents).\n\
     Escape sequences: \\r=RETURN, \\n=RETURN, \\e=ESC.\n\
+run SECONDS\n\
+    Run the emulator for SECONDS seconds then return to command mode.\n\
+save-state FILE\n\
+    Save CPU registers, the first 64K of RAM, and soft switches to FILE.\n\
+load-state FILE\n\
+    Restore CPU registers, the first 64K of RAM, and soft switches from FILE.\n\
 ";
 
+// Saved-state file format: magic, then Registers, then 64K of RAM,
+// then the 3-byte SoftSwitches. This is the same layout as bobbin's
+// "BOBBIN_STATE_V1" format (see control_socket.c), so files produced
+// here can also be loaded over the control socket and vice versa.
+static const char STATE_MAGIC[] = "BOBBIN_STATE_V1\n";
+#define STATE_RAM_SIZE 0x10000
+
 static const char SAVE_RAM_STR[] = "save-ram ";
+static const char SAVE_STATE_STR[] = "save-state ";
+static const char LOAD_STATE_STR[] = "load-state ";
 static const char DISK_STR[] = "disk ";
 static const char LOAD_STR[] = "load ";
 static const char KEYS_STR[] = "keys ";
+static const char RUN_STR[] = "run ";
+
+static void run_timer_done(void)
+{
+    simple_pause_for_run(false);
+}
 
 bool command_do(const char *line, printer pr)
 {
@@ -143,6 +164,60 @@ bool command_do(const char *line, printer pr)
         pr("Success: saved RAM to file \"%s\".\n", line);
 ramsave_bail:
         if (ramfile != NULL) fclose(ramfile);
+    } else if (!memcmp(line, SAVE_STATE_STR, sizeof(SAVE_STATE_STR)-1)) {
+        // XXX disable if I ever add a "safe mode"
+        line += sizeof(SAVE_STATE_STR)-1; // skip to the argument
+        while (*line == ' ') ++line;
+        errno = 0;
+        FILE *statefile = fopen(line, "wb");
+        if (statefile == NULL) {
+            pr("ERR: Could not open \"%s\" for writing: %s\n",
+               line, strerror(errno));
+            goto savestate_bail;
+        }
+        fwrite(STATE_MAGIC, 1, sizeof(STATE_MAGIC)-1, statefile);
+        fwrite(&theCpu.regs, sizeof(theCpu.regs), 1, statefile);
+        fwrite(getram(), 1, STATE_RAM_SIZE, statefile);
+        fwrite(&ss, sizeof(ss), 1, statefile);
+
+        pr("Success: saved state to file \"%s\".\n", line);
+savestate_bail:
+        if (statefile != NULL) fclose(statefile);
+    } else if (!memcmp(line, LOAD_STATE_STR, sizeof(LOAD_STATE_STR)-1)) {
+        // XXX disable if I ever add a "safe mode"
+        line += sizeof(LOAD_STATE_STR)-1; // skip to the argument
+        while (*line == ' ') ++line;
+        errno = 0;
+        FILE *statefile = fopen(line, "rb");
+        if (statefile == NULL) {
+            pr("ERR: Could not open \"%s\" for reading: %s\n",
+               line, strerror(errno));
+            goto loadstate_bail;
+        }
+        char magic[sizeof(STATE_MAGIC)-1];
+        Registers regs;
+        byte ram[STATE_RAM_SIZE];
+        SoftSwitches new_ss;
+        if (fread(magic, 1, sizeof(magic), statefile) != sizeof(magic)
+            || memcmp(magic, STATE_MAGIC, sizeof(magic)) != 0) {
+            pr("ERR: \"%s\" is not a valid bobbin state file.\n", line);
+            goto loadstate_bail;
+        }
+        if (fread(&regs, sizeof(regs), 1, statefile) != 1
+            || fread(ram, 1, sizeof(ram), statefile) != sizeof(ram)
+            || fread(&new_ss, sizeof(new_ss), 1, statefile) != 1) {
+            pr("ERR: \"%s\" is truncated or corrupt.\n", line);
+            goto loadstate_bail;
+        }
+
+        theCpu.regs = regs;
+        mem_put(ram, 0, sizeof(ram));
+        memcpy(&ss, &new_ss, sizeof(ss));
+        event_fire(EV_DISPLAY_TOUCH);
+
+        pr("Success: loaded state from file \"%s\".\n", line);
+loadstate_bail:
+        if (statefile != NULL) fclose(statefile);
     } else if (!memcmp(line, DISK_STR, sizeof(DISK_STR)-1)) {
         line += sizeof(DISK_STR)-1; // skip past command
         while (*line == ' ') ++line; // skip WS
@@ -230,6 +305,13 @@ disk_bail:
             simple_inject_keys(buf, buflen);
             pr("Injected %zu characters.\n", buflen);
         }
+    } else if (!memcmp(line, RUN_STR, sizeof(RUN_STR)-1)) {
+        line += sizeof(RUN_STR)-1;
+        int seconds = atoi(line);
+        int frames = seconds * 60 + 1;
+        simple_pause_for_run(true);
+        frame_timer(frames, run_timer_done);
+        pr("Running...");
     } else {
         handled = false;
     }
